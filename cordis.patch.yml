@@ -1,0 +1,9 @@
+# dsh-dsml-tool-repair — bundle patch layer.
+#
+# Adding `dsh-dsml-tool-repair` to a profile's `dsh.profile.bundles` applies
+# this layer automatically; nothing here has to be hand-written by the user.
+#
+# Do NOT insert this row a second time from a profile patch.
+- insert:
+    - id: dsml-tool-repair
+      name: dsh-dsml-tool-repair

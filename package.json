@@ -1,0 +1,35 @@
+{
+  "name": "dsh-dsml-tool-repair",
+  "version": "0.1.0",
+  "description": "DeepSeek Harness plugin: repair DeepSeek V4.1 Flash turns that write their tool call as DSML markup inside reasoning instead of emitting real tool-call blocks.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dsml-tool-repair.mjs",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/IRoye/dsh-dsml-tool-repair.git"
+  },
+  "keywords": [
+    "dsh-plugin",
+    "deepseek-harness",
+    "dsh",
+    "mcp",
+    "deepseek",
+    "dsml"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "files": [
+    "dsml-tool-repair.mjs",
+    "cordis.patch.yml",
+    "README.md",
+    "README.zh.md",
+    "LICENSE"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

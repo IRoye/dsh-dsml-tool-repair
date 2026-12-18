@@ -27,6 +27,20 @@ DeepSeek Harness 本地插件：修复 DeepSeek V4.1 Flash / V4.1 Flash Fast 把
 
 ## 安装
 
+两种方式任选其一。
+
+### 方式 A：安装为组合包（插件页可见、有开关）
+
+```bash
+git clone https://github.com/IRoye/dsh-dsml-tool-repair.git
+cd ~/.dsh/profiles/desktop
+pnpm add -w --save-exact "link:<clone 目录的绝对路径>"
+```
+
+然后把 `dsh-dsml-tool-repair` 加进 `package.json` 的 `dsh.profile.bundles` 列表（pnpm 11；本机装的是别的 store 版本时，用 DSH 自带 runtime 的 pnpm：`node "/Applications/DeepSeek Harness.app/Contents/Resources/runtime/primary-runtime/dependencies/pnpm/bin/pnpm.mjs"`），最后重启 DeepSeek Harness。重启后插件页的 **Installed plugins** 里会出现它，可用开关启停。
+
+### 方式 B：手动 patch（不进插件页，但同样生效）
+
 1. 把 [`dsml-tool-repair.mjs`](dsml-tool-repair.mjs) 放进 profile 目录（放 profile 目录内才能被 HMR 文件比对覆盖，例如 `~/.dsh/profiles/desktop/plugins/`）：
    ```bash
    mkdir -p ~/.dsh/profiles/desktop/plugins
@@ -39,15 +53,15 @@ DeepSeek Harness 本地插件：修复 DeepSeek V4.1 Flash / V4.1 Flash Fast 把
        - id: dsml-tool-repair
          name: /Users/<你>/.dsh/profiles/desktop/plugins/dsml-tool-repair.mjs
    ```
-   （`name` 写你机器上的绝对路径。）
+   （`name` 写你机器上的绝对路径。两种方式不要同时用——bundle 层已经插入该行，profile patch 再插一次会双挂载。）
 3. 重启 DeepSeek Harness。
 
 > 实测 desktop profile 的 HMR 对 patch 文件变更不触发热重组，修改后需重启生效。
 
 ## 验证
 
-- 挂载确认：插件目录会生成 `dsml-tool-repair.state.json`，`stage: "applied"` 表示已加载并注册了 hook；
-- 修复记录：每次修复在 `dsml-repair.log` 追加一行 JSONL（时间 / provider / model / 调用数 / 工具名）。
+- 挂载确认：`~/.dsh/diagnostics/dsml-tool-repair/state.json` 里 `stage: "applied"` 表示已加载并注册了 hook；
+- 修复记录：每次修复在 `~/.dsh/diagnostics/dsml-tool-repair/repair.log` 追加一行 JSONL（时间 / provider / model / 调用数 / 工具名）。
 
 ## 已知边界
 

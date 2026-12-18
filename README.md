@@ -27,6 +27,20 @@ The gate is strict (the whole tail must be exactly a DSML block, no visible repl
 
 ## Install
 
+Either of the two ways below.
+
+### Way A: install as a bundle (visible on the Plugins page, with a toggle)
+
+```bash
+git clone https://github.com/IRoye/dsh-dsml-tool-repair.git
+cd ~/.dsh/profiles/desktop
+pnpm add -w --save-exact "link:<absolute path of the clone>"
+```
+
+Then add `dsh-dsml-tool-repair` to the `dsh.profile.bundles` list in `package.json` (pnpm 11; if your global pnpm has a different store version, use the runtime one shipped with DSH: `node "/Applications/DeepSeek Harness.app/Contents/Resources/runtime/primary-runtime/dependencies/pnpm/bin/pnpm.mjs"`), and restart DeepSeek Harness. After the restart the plugin shows up under **Installed plugins** with a toggle.
+
+### Way B: manual patch (not listed on the Plugins page, but works the same)
+
 1. Put [`dsml-tool-repair.mjs`](dsml-tool-repair.mjs) **inside the profile directory** (so HMR file comparison can cover it), e.g. `~/.dsh/profiles/desktop/plugins/`:
    ```bash
    mkdir -p ~/.dsh/profiles/desktop/plugins
@@ -39,15 +53,15 @@ The gate is strict (the whole tail must be exactly a DSML block, no visible repl
        - id: dsml-tool-repair
          name: /Users/<you>/.dsh/profiles/desktop/plugins/dsml-tool-repair.mjs
    ```
-   (`name` must be the absolute path on your machine.)
+   (`name` must be the absolute path on your machine. Do not combine the two ways — the bundle layer already inserts the row.)
 3. Restart DeepSeek Harness.
 
 > In testing, the desktop profile's HMR did not hot-recompose on patch-file changes, so a restart is required after edits.
 
 ## Verify
 
-- Mount check: the plugin directory gets a `dsml-tool-repair.state.json`; `stage: "applied"` means the hook is registered.
-- Repair log: every repair appends one JSONL line to `dsml-repair.log` (time / provider / model / call count / tool names).
+- Mount check: `~/.dsh/diagnostics/dsml-tool-repair/state.json` with `stage: "applied"` means the hook is registered.
+- Repair log: every repair appends one JSONL line to `~/.dsh/diagnostics/dsml-tool-repair/repair.log` (time / provider / model / call count / tool names).
 
 ## Known limits
 

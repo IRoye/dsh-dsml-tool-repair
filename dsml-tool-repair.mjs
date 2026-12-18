@@ -16,12 +16,14 @@ export const name = 'dsml-tool-repair'
 export const inject = ['llm']
 
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { homedir } from 'node:os'
+import { join } from 'node:path'
 
-const PLUGIN_DIR = dirname(fileURLToPath(import.meta.url))
-const STATE_FILE = join(PLUGIN_DIR, 'dsml-tool-repair.state.json')
-const REPAIR_LOG = join(PLUGIN_DIR, 'dsml-repair.log')
+// Diagnostics live outside the module directory: the module may be a symlinked
+// package inside a git checkout, and state files must not pollute it.
+const PLUGIN_DIR = join(homedir(), '.dsh', 'diagnostics', 'dsml-tool-repair')
+const STATE_FILE = join(PLUGIN_DIR, 'state.json')
+const REPAIR_LOG = join(PLUGIN_DIR, 'repair.log')
 
 function recordLoaded(stage) {
   try {

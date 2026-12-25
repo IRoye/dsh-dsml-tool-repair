@@ -9,7 +9,8 @@
  * "calls" block into real `tool-call` chunks + a `tool-calls` finish reason.
  * If the markup looks like a tool call but cannot be parsed, the finish is
  * downgraded to a retryable EMPTY_RESPONSE error so DSH's llm-retry policy
- * re-issues the request.
+ * re-issues the request. DeepSeek V4.1 Flash on OpenCode Go can also stop
+ * after emitting only reasoning. Send that through the same retry policy.
  */
 
 export const name = 'dsml-tool-repair'
@@ -117,6 +118,8 @@ async function* repairStream(ctx, options, next) {
   let pendingUsage
   let pendingFinish
   let toolCallSeen = false
+  let reasoningSeen = false
+  let visibleTextSeen = false
   let maxIndex = -1
 
   const stateFor = (index) => {
@@ -155,6 +158,14 @@ async function* repairStream(ctx, options, next) {
 
   for await (const chunk of next()) {
     if (typeof chunk.index === 'number' && chunk.index > maxIndex) maxIndex = chunk.index
+
+    // A provider can supply output through deltas, a finalized block, or both.
+    const block = chunk.type === 'block-end' ? chunk.block : undefined
+    if (chunk.type === 'tool-call-delta' || block?.type === 'tool-call') toolCallSeen = true
+    if ((chunk.type === 'text-delta' && chunk.text.trim()) ||
+      (block?.type === 'text' && block.text.trim())) visibleTextSeen = true
+    if ((chunk.type === 'reasoning-delta' && chunk.text.trim()) ||
+      (block?.type === 'reasoning' && block.text.trim())) reasoningSeen = true
 
     if (chunk.type === 'block-start') {
       if (chunk.blockType === 'reasoning') {
@@ -218,8 +229,7 @@ async function* repairStream(ctx, options, next) {
       continue
     }
 
-    if (chunk.type === 'tool-call-delta' || (chunk.type === 'block-end' && chunk.block?.type === 'tool-call') || chunk.type === 'text-delta' || (chunk.type === 'block-end' && chunk.block?.type === 'text')) {
-      if (chunk.type === 'tool-call-delta' || (chunk.type === 'block-end' && chunk.block?.type === 'tool-call')) toolCallSeen = true
+    if (chunk.type === 'tool-call-delta' || chunk.type === 'text-delta') {
       yield* releaseHeldAll()
       yield chunk
       continue
@@ -304,6 +314,28 @@ async function* repairStream(ctx, options, next) {
 
   yield* releaseHeldAll()
   if (pendingUsage) yield pendingUsage
+
+  // Use the harness request-retry path so completed tools stay in the prior step.
+  if (pendingFinish?.reason.kind === 'stop' && reasoningSeen && !visibleTextSeen && !toolCallSeen &&
+    options?.provider === 'opencode-go' && options?.model === 'opencode-go/deepseek-v4.1-flash') {
+    recordRepair({
+      time: new Date().toISOString(),
+      provider: options.provider,
+      model: options.model,
+      action: 'empty-response',
+    })
+    yield {
+      type: 'finish',
+      reason: {
+        kind: 'error',
+        failure: {
+          message: 'model stopped after reasoning without emitting text or tool calls',
+          code: 'EMPTY_RESPONSE',
+        },
+      },
+    }
+    return
+  }
   if (pendingFinish) yield pendingFinish
 }
 
